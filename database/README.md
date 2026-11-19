@@ -16,9 +16,9 @@ PostgreSQL database for the Cloud Storytelling System. It stores the shared stor
 
 Fill in after running the tests on your machine (`SELECT version();`):
 
-- PostgreSQL version: `<version>`
-- Operating system: `<os>`
-- Test date: `<date>`
+- PostgreSQL version: `18.7`
+- Operating system: `x86_64-windows`
+- Test date: `19-11-2026`
 
 ## Setup
 

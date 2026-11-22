@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: storytelling-app
+  namespace: cloud-storytelling
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: storytelling-app
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

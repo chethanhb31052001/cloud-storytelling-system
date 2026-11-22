@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: storytelling-db-headless
+  namespace: cloud-storytelling
+spec:
+  clusterIP: None
+  selector:
+    app: storytelling-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storytelling-db
+  namespace: cloud-storytelling
+spec:
+  type: ClusterIP
+  selector:
+    app: storytelling-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: storytelling-db
+  namespace: cloud-storytelling
+spec:
+  serviceName: storytelling-db-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storytelling-db
+  template:
+    metadata:
+      labels:
+        app: storytelling-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              value: storytelling
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: POSTGRES_PASSWORD
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: APP_DB_PASSWORD
+          volumeMounts:
+            - name: database-data
+              mountPath: /var/lib/postgresql/data
+            - name: database-init
+              mountPath: /opt/db-init
+              readOnly: true
+            - name: database-init
+              mountPath: /docker-entrypoint-initdb.d/10-postgres-init.sh
+              subPath: postgres-init.sh
+              readOnly: true
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: database-init
+          configMap:
+            name: storytelling-db-init
+            defaultMode: 0755
+  volumeClaimTemplates:
+    - metadata:
+        name: database-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi

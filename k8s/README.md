@@ -21,7 +21,7 @@ The deployment also includes:
 - Kubernetes Services for internal communication.
 - ConfigMap for database initialisation.
 - Kubernetes Secrets for database credentials.
-- Horizontal Pod Autoscaler (HPA) for the main application.
+- Horizontal Pod Autoscaler (HPA) for the main application in the local K3s environment.
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ The deployment also includes:
 - OpenSSL
 - Python application Docker image
 
-For the planned GKE deployment:
+For the GKE deployment:
 - Google Cloud CLI (`gcloud`)
 - Access to a configured GKE cluster
 - Google Artifact Registry repository
@@ -94,7 +94,7 @@ For a local k3d cluster, import the image:
 k3d image import cloud-storytelling-app:v2 -c cloud-storytelling
 ```
 
-**Image version information:**
+**Local K3s image version information:**
 
 - Main application: `cloud-storytelling-app:v2`
 - Character Agent: `cloud-storytelling-app:v2`
@@ -102,7 +102,7 @@ k3d image import cloud-storytelling-app:v2 -c cloud-storytelling
 - Editor Agent: `cloud-storytelling-app:v2`
 - Plot Agent: `cloud-storytelling-app:v3`
 
-The Plot Agent uses v3 because it contains the latest plot-title correction. The v2 image remains in use by the other services.
+In local K3s, the Plot Agent uses v3 because it contains the latest plot-title correction. The other services use v2. In the current GKE deployment, all four agents and the main application use the v2 image.
 
 When rebuilding or updating images, ensure the appropriate image is imported into the local k3d cluster before updating the corresponding Deployment.
 
@@ -171,9 +171,9 @@ Check the running pods:
 kubectl get pods -n cloud-storytelling -o wide
 ```
 
-## 7. Configure automatic application scaling (HPA)
+## 7. Configure automatic application scaling in local K3s (HPA)
 
-Apply the Horizontal Pod Autoscaler:
+Apply the Horizontal Pod Autoscaler to the local K3s environment only:
 
 ```bash
 kubectl apply -f k8s/hpa.yaml
@@ -184,7 +184,7 @@ The HPA configuration:
 - Maximum replicas: 4
 - Target average CPU utilisation: 60%
 
-The HPA automatically adjusts the number of main application replicas based on CPU utilisation.
+The HPA automatically adjusts the number of main application replicas based on CPU utilisation in local K3s. GKE currently has no HPA configured; do not apply this HPA manifest to GKE as part of the documented deployment.
 
 The four agent Deployments currently use one replica each. The HPA targets only the main `storytelling-app` Deployment.
 
@@ -275,75 +275,101 @@ The deployment demonstrates:
 - Kubernetes Secrets are used for credentials, but production-grade secret management and encryption-at-rest configuration require further work.
 - Production deployment would require additional database availability, security, monitoring and backup arrangements.
 
-## 11. Planned Google Kubernetes Engine (GKE) deployment
+## 11. Google Kubernetes Engine (GKE) deployment
 
-GKE is a possible cloud deployment target for the project, subject to confirmation of cloud access, billing arrangements and the required resources.
+The Cloud Storytelling System has been successfully deployed and tested on Google Kubernetes Engine (GKE).
 
-The GKE application manifest is:
+### GKE environment
 
-```text
-k8s/app.yaml
-```
+| Configuration | Value |
+|---|---|
+| Cloud provider | Google Cloud Platform |
+| Kubernetes service | Google Kubernetes Engine (GKE) Standard |
+| Cluster | cloud-storytelling-gke |
+| Location | europe-west2-a |
+| Namespace | cloud-storytelling |
+| Worker node pool | default-pool |
+| Worker nodes | 1 |
+| Machine type | e2-medium |
+| Container registry | Google Artifact Registry |
+| Application image | cloud-storytelling-app:v2 |
 
-The manifest uses a Google Artifact Registry image.
+The cluster currently uses one worker node. All application and database pods are scheduled on this node.
 
-Connect to the configured GKE cluster:
+### Deployed architecture
 
-```bash
-gcloud container clusters get-credentials cloud-storytelling-gke \
-  --location=europe-west2-a \
-  --project=cloud-storytelling-system
-```
+The GKE namespace contains:
 
-Verify the Kubernetes context:
+- storytelling-app: FastAPI application and coordinator.
+- plot-agent: independent plot generation service.
+- character-agent: independent character generation service.
+- dialogue-agent: independent dialogue generation service.
+- editor-agent: independent story editing service.
+- storytelling-db: PostgreSQL StatefulSet.
 
-```bash
-kubectl config current-context
-kubectl get nodes
-```
+The four agents run as separate Kubernetes Deployments and communicate with the coordinator through internal ClusterIP Services.
 
-Create the namespace if required:
+PostgreSQL uses a PersistentVolumeClaim with a 1 GiB persistent volume.
 
-```bash
-kubectl create namespace cloud-storytelling
-```
+### Deployment verification
 
-Ensure that the database credentials Secret and database initialisation ConfigMap are configured before deploying PostgreSQL.
+The following checks were successfully completed:
 
-Deploy PostgreSQL:
+- All five application Deployments reported 1/1 available replicas.
+- The PostgreSQL StatefulSet reported 1/1 ready.
+- All four agent Services had healthy endpoints.
+- The application health endpoint returned HTTP 200.
+- The application successfully created a story using all four agents.
+- All four agents returned success.
+- The generated story reached version 5.
+- A separate GET request retrieved the saved story from PostgreSQL.
 
-```bash
-kubectl apply -f k8s/postgres.yaml
-```
+End-to-end test evidence:
 
-Deploy the GKE application:
+| Test | Result |
+|---|---|
+| Story creation | Successful |
+| Plot agent | Successful |
+| Character agent | Successful |
+| Dialogue agent | Successful |
+| Editor agent | Successful |
+| Final story version | 5 |
+| Story retrieval | Successful |
+| Database persistence | Verified |
 
-```bash
-kubectl apply -f k8s/app.yaml
-```
+The GKE test story used ID 3 and the title "GKE Independent Agents Test".
 
-Verify the deployment:
+### Resource monitoring and scaling
 
-```bash
-kubectl get deployments -n cloud-storytelling
-kubectl get pods -n cloud-storytelling
-kubectl get services -n cloud-storytelling
-```
+The Kubernetes metrics server was available and node and pod metrics were collected.
 
-**GKE deployment considerations:**
+At the time of verification:
 
-- The application image must be built and pushed to the configured Google Artifact Registry repository.
-- GKE nodes or their service account must have permission to pull the image.
-- Database credentials must be configured securely.
-- The current GKE application manifest defines the main application only; the four independent agent Deployments and their Services must also be configured for the complete distributed architecture.
-- The GKE configuration has not yet been verified through an actual deployment.
-- GKE is a managed Kubernetes service and should not automatically be described as a private cloud.
-- Cloud resource usage may incur charges. Confirm credits, billing and project access before deployment.
+- Node CPU utilisation: approximately 25%.
+- Node memory utilisation: approximately 76%.
+- CPU requests allocated: 925m (98%).
+- Memory requests allocated: approximately 75%.
+
+The GKE namespace does not currently have a Horizontal Pod Autoscaler (HPA). The main application and each agent currently run with one replica.
+
+HPA is configured and tested in the local K3s environment. GKE autoscaling has not yet been enabled because the single worker node has limited unallocated CPU request capacity.
+
+### Deployment limitations and security considerations
+
+- The GKE deployment currently uses one worker VM. The application and agents are separate pods but are not distributed across multiple worker VMs.
+- The GKE cluster uses public nodes and a public control-plane endpoint. It should not be presented as a private GKE cluster.
+- GKE is a managed Kubernetes service running on Google Cloud; its use alone does not establish that the deployment is a private cloud.
+- GKE horizontal pod autoscaling is not currently configured.
+- PostgreSQL runs as a single StatefulSet replica.
+- Production use would require additional database availability, backup, security, monitoring and disaster-recovery arrangements.
+- Cloud resource usage may incur charges.
+
+The local three-node K3s environment remains the project's environment for multi-node orchestration and HPA testing.
 
 ## 12. Important deployment notes
 
 - Do not overwrite existing PostgreSQL credentials without checking the current database configuration.
 - Do not commit database passwords, credentials or Kubernetes Secret values.
 - Ensure the required Docker images are available to the Kubernetes cluster.
-- Use the K3s-specific manifest for local deployment and the GKE-specific manifest for the planned cloud deployment.
+- Use the K3s-specific manifests for local deployment and the GKE deployment configuration for the cloud environment. Verify image references, resource settings and database credentials before applying manifests.
 - Keep deployment documentation updated when image versions, replica counts or architecture change.

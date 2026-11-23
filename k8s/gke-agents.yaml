@@ -1,0 +1,283 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plot-agent
+  namespace: cloud-storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: plot-agent
+  template:
+    metadata:
+      labels:
+        app: plot-agent
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: plot-agent
+      containers:
+        - name: plot-agent
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
+          env:
+            - name: AGENT_NAME
+              value: "plot"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: DATABASE_URL
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plot-agent
+  namespace: cloud-storytelling
+spec:
+  selector:
+    app: plot-agent
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: character-agent
+  namespace: cloud-storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: character-agent
+  template:
+    metadata:
+      labels:
+        app: character-agent
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: character-agent
+      containers:
+        - name: character-agent
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
+          env:
+            - name: AGENT_NAME
+              value: "character"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: DATABASE_URL
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: character-agent
+  namespace: cloud-storytelling
+spec:
+  selector:
+    app: character-agent
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dialogue-agent
+  namespace: cloud-storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: dialogue-agent
+  template:
+    metadata:
+      labels:
+        app: dialogue-agent
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: dialogue-agent
+      containers:
+        - name: dialogue-agent
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
+          env:
+            - name: AGENT_NAME
+              value: "dialogue"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: DATABASE_URL
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dialogue-agent
+  namespace: cloud-storytelling
+spec:
+  selector:
+    app: dialogue-agent
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: editor-agent
+  namespace: cloud-storytelling
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: editor-agent
+  template:
+    metadata:
+      labels:
+        app: editor-agent
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: editor-agent
+      containers:
+        - name: editor-agent
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
+          env:
+            - name: AGENT_NAME
+              value: "editor"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: storytelling-db-credentials
+                  key: DATABASE_URL
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: editor-agent
+  namespace: cloud-storytelling
+spec:
+  selector:
+    app: editor-agent
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP

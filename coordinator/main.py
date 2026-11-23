@@ -1,9 +1,49 @@
+import time
+
+from prometheus_client import Counter, Histogram
+
 from database.operations import create_story, get_story
 
 from agents.plot_agent.main import run_plot_agent
 from agents.character_agent.main import run_character_agent
 from agents.dialogue_agent.main import run_dialogue_agent
 from agents.editor_agent.main import run_editor_agent
+
+
+# --- Monitoring metrics (read by Prometheus through GET /metrics) ---
+AGENT_REQUESTS = Counter(
+    "agent_requests_total",
+    "Number of requests sent to each agent",
+    ["agent", "status"]
+)
+
+AGENT_RESPONSE_SECONDS = Histogram(
+    "agent_response_seconds",
+    "Time each agent takes to respond",
+    ["agent"]
+)
+
+
+def _run_agent(agent_name, agent_function, *args):
+    """
+    Run one agent and record how many times it was called and how long it took.
+    The agent's own behaviour is not changed.
+    """
+    start = time.perf_counter()
+
+    try:
+        result = agent_function(*args)
+        AGENT_REQUESTS.labels(agent=agent_name, status="success").inc()
+        return result
+
+    except Exception:
+        AGENT_REQUESTS.labels(agent=agent_name, status="error").inc()
+        raise
+
+    finally:
+        AGENT_RESPONSE_SECONDS.labels(agent=agent_name).observe(
+            time.perf_counter() - start
+        )
 
 
 def run_storytelling_workflow(
@@ -31,28 +71,38 @@ def run_storytelling_workflow(
 
     # Step 2: Generate plot
     print("\nRunning Plot Agent...")
-    plot_result = run_plot_agent(
+    plot_result = _run_agent(
+        "plot",
+        run_plot_agent,
         story_id,
         story_direction
     )
 
     # Step 3: Generate characters
     print("\nRunning Character Agent...")
-    character_result = run_character_agent(
+    character_result = _run_agent(
+        "character",
+        run_character_agent,
         story_id,
         story_direction
     )
 
     # Step 4: Generate dialogue
     print("\nRunning Dialogue Agent...")
-    dialogue_result = run_dialogue_agent(
+    dialogue_result = _run_agent(
+        "dialogue",
+        run_dialogue_agent,
         story_id,
         story_direction
     )
 
     # Step 5: Edit the complete story
     print("\nRunning Editor Agent...")
-    editor_result = run_editor_agent(story_id)
+    editor_result = _run_agent(
+        "editor",
+        run_editor_agent,
+        story_id
+    )
 
     # Step 6: Retrieve final story
     final_story = get_story(story_id)

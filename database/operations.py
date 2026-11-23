@@ -1,4 +1,18 @@
+from prometheus_client import Counter
+
 from database.connection import get_connection
+
+
+# --- Monitoring metrics (read by Prometheus through GET /metrics) ---
+STORY_UPDATES = Counter(
+    "story_updates_total",
+    "Number of story versions saved successfully"
+)
+
+CONFLICTS = Counter(
+    "conflicts_total",
+    "Number of story updates rejected because the version was out of date"
+)
 
 
 def create_story(title, content, agent="coordinator"):
@@ -40,7 +54,15 @@ def save_story_version(story_id, expected_version, content, agent):
             result = cursor.fetchone()
             columns = [col.name for col in cursor.description]
 
-    return dict(zip(columns, result))
+    outcome = dict(zip(columns, result))
+
+    # Count the result for monitoring. The saved version is not changed.
+    if outcome.get("out_success"):
+        STORY_UPDATES.inc()
+    else:
+        CONFLICTS.inc()
+
+    return outcome
 
 
 def get_story_history(story_id):

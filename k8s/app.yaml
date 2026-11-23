@@ -4,7 +4,12 @@ metadata:
   name: storytelling-app
   namespace: cloud-storytelling
 spec:
-  replicas: 3
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: storytelling-app
@@ -15,7 +20,7 @@ spec:
     spec:
       containers:
         - name: storytelling-app
-          image: cloud-storytelling-app:v1
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

@@ -2,23 +2,21 @@ from database.operations import get_story, save_story_version
 import time
 
 
-def generate_plot(story_direction: str) -> str:
+def generate_plot(story_direction: str, title: str = "Untitled Story") -> str:
     """
     Generate a structured story plot from the user's direction.
-
-    Initial implementation uses a template-based generator.
-    This provides a working interface until the AI model is integrated.
     """
 
     if not story_direction or not story_direction.strip():
         raise ValueError("Story direction cannot be empty.")
 
     direction = story_direction.strip()
+    story_title = title.strip() if title and title.strip() else "Untitled Story"
 
     plot = f"""
 STORY PLOT
 
-Title: Untitled Story
+Title: {story_title}
 
 Beginning:
 The story begins with the following situation: {direction}
@@ -52,13 +50,16 @@ def run_plot_agent(
     Handles optimistic concurrency conflicts.
     """
 
-    plot = generate_plot(story_direction)
-
     for attempt in range(max_retries):
         story = get_story(story_id)
 
         if story is None:
             raise ValueError(f"Story {story_id} does not exist.")
+
+        plot = generate_plot(
+            story_direction=story_direction,
+            title=story["title"]
+        )
 
         result = save_story_version(
             story_id=story_id,
@@ -85,4 +86,7 @@ def run_plot_agent(
 
 
 if __name__ == "__main__":
-    print(generate_plot("A young student discovers a mysterious hidden world."))
+    print(generate_plot(
+        "A young student discovers a mysterious hidden world.",
+        "The Lost Kingdom"
+    ))

@@ -1,7 +1,22 @@
 import os
+import time
 import httpx
+from prometheus_client import Counter, Histogram
 
 from database.operations import create_story, get_story
+
+
+AGENT_REQUESTS = Counter(
+    "storytelling_agent_requests_total",
+    "HTTP requests made by the coordinator to agent services",
+    ["agent", "status"]
+)
+
+AGENT_RESPONSE_SECONDS = Histogram(
+    "storytelling_agent_response_seconds",
+    "Response time for agent service requests",
+    ["agent"]
+)
 
 
 AGENT_SERVICES = {
@@ -20,16 +35,27 @@ def call_agent(agent_name: str, story_id: int, story_direction: str = None) -> d
 
     url = f"{AGENT_SERVICES[agent_name]}/run"
 
+    started = time.perf_counter()
+
     try:
         with httpx.Client(timeout=120.0) as client:
             response = client.post(url, json=payload)
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+
+        AGENT_REQUESTS.labels(agent_name, "success").inc()
+        return result
 
     except httpx.HTTPError as error:
+        AGENT_REQUESTS.labels(agent_name, "error").inc()
         raise RuntimeError(
             f"{agent_name.title()} Agent service request failed: {error}"
         ) from error
+
+    finally:
+        AGENT_RESPONSE_SECONDS.labels(agent_name).observe(
+            time.perf_counter() - started
+        )
 
 
 def run_storytelling_workflow(

@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: storytelling-app
-          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

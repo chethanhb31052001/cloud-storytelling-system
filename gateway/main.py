@@ -1,5 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from coordinator.main import run_storytelling_workflow
 from database.operations import get_story
@@ -14,6 +15,14 @@ app = FastAPI(
 class StoryRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     story_direction: str = Field(..., min_length=1)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
 
 
 @app.get("/health")

@@ -27,7 +27,7 @@ spec:
               app: plot-agent
       containers:
         - name: plot-agent
-          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v3
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
           env:
@@ -39,7 +39,8 @@ spec:
                   name: storytelling-db-credentials
                   key: DATABASE_URL
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           readinessProbe:
             httpGet:
               path: /health
@@ -98,7 +99,7 @@ spec:
               app: character-agent
       containers:
         - name: character-agent
-          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v3
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
           env:
@@ -110,7 +111,8 @@ spec:
                   name: storytelling-db-credentials
                   key: DATABASE_URL
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           readinessProbe:
             httpGet:
               path: /health
@@ -169,7 +171,7 @@ spec:
               app: dialogue-agent
       containers:
         - name: dialogue-agent
-          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v3
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
           env:
@@ -181,7 +183,8 @@ spec:
                   name: storytelling-db-credentials
                   key: DATABASE_URL
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           readinessProbe:
             httpGet:
               path: /health
@@ -240,7 +243,7 @@ spec:
               app: editor-agent
       containers:
         - name: editor-agent
-          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v2
+          image: europe-west2-docker.pkg.dev/cloud-storytelling-system/cloud-storytelling-repo/cloud-storytelling-app:v3
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "agents.service:app", "--host", "0.0.0.0", "--port", "8000"]
           env:
@@ -252,7 +255,8 @@ spec:
                   name: storytelling-db-credentials
                   key: DATABASE_URL
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           readinessProbe:
             httpGet:
               path: /health

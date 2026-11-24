@@ -1,7 +1,8 @@
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from agents.plot_agent.main import run_plot_agent
 from agents.character_agent.main import run_character_agent
@@ -33,6 +34,14 @@ app = FastAPI(
 class AgentRequest(BaseModel):
     story_id: int
     story_direction: str | None = None
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
 
 
 @app.get("/health")

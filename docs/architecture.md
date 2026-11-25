@@ -6,6 +6,8 @@ The Cloud Storytelling System is a distributed multi-agent application deployed 
 
 The application generates stories through collaboration between four specialised agents: Plot, Character, Dialogue and Editor.
 
+![Cloud Storytelling System Architecture](cloud-storytelling-system-architecture.png)
+
 ## 2. Main Components
 
 - **Gateway:** FastAPI application that receives user requests and exposes the application API.
@@ -47,17 +49,17 @@ The application is deployed on Google Cloud Platform using Google Kubernetes Eng
 
 The infrastructure includes:
 
-- GCP Virtual Private Cloud (VPC): `storytelling-private-vpc`
-- Subnet: `storytelling-private-subnet`
-- GKE cluster: `storytelling-private-gke`
-- Deployment zone: `europe-west2-a`
-- Private worker nodes without external IP addresses.
-- Kubernetes pod networking: `10.24.0.0/20`
-- Kubernetes service networking: `10.25.0.0/24`
+- **GCP Virtual Private Cloud (VPC):** `storytelling-private-vpc`
+- **Subnet:** `storytelling-private-subnet`
+- **GKE cluster:** `storytelling-private-gke`
+- **Deployment zone:** `europe-west2-a`
+- **Private worker nodes:** Worker nodes do not have external IP addresses.
+- **Kubernetes pod networking:** `10.24.0.0/20`
+- **Kubernetes service networking:** `10.25.0.0/24`
 
 Docker containers package the application components, while Kubernetes manages their deployment, service discovery, health checks and scaling.
 
-The GKE control plane has a private endpoint, with authorised network access configured for cluster administration.
+The cluster's control-plane endpoint and authorised network access are configured to restrict administrative access.
 
 ## 6. Monitoring and Scaling
 
@@ -67,9 +69,9 @@ Kubernetes PodMonitoring resources configure metric collection from the gateway 
 
 Horizontal Pod Autoscalers (HPAs) are configured for all four agent Deployments:
 
-- Minimum replicas: 1
-- Maximum replicas: 3
-- Target CPU utilisation: 70%
+- **Minimum replicas:** 1
+- **Maximum replicas:** 3
+- **Target CPU utilisation:** 70%
 
 A controlled test of the Plot Agent demonstrated automatic scaling from one to three replicas under CPU load, followed by scaling back to one replica when the load decreased.
 

@@ -35,7 +35,7 @@ Each agent processes its assigned task and interacts with the shared PostgreSQL 
 
 PostgreSQL acts as the central persistent data store for the application.
 
-The database stores story content and version information. Story version tracking and conflict detection help maintain consistency when updates occur.
+The database stores story content and version information. Concurrent update tests demonstrated version-based conflict detection: conflicting updates are rejected and recorded rather than automatically retried. Shared PostgreSQL storage makes persisted story state available to application components. The current system does not provide live push-based synchronisation or collaborative editing.
 
 PostgreSQL is deployed using a Kubernetes StatefulSet with one replica and a 1Gi persistent volume claim. The database is accessible internally through a Kubernetes Service.
 
@@ -81,6 +81,6 @@ Kubernetes Deployments manage agent pod availability and replace failed or delet
 
 A controlled Plot Agent pod deletion test demonstrated automatic pod replacement and rescheduling on another worker node.
 
-The worker node pool was also stopped and subsequently restored. Application workloads recovered, the PostgreSQL persistent volume remained bound, and previously stored story data remained accessible.
+The worker node pool was scaled down to zero nodes and subsequently restored to two nodes. Application workloads recovered, the PostgreSQL persistent volume remained bound, and previously stored story data remained accessible. This verifies recovery after a controlled worker-pool shutdown, not recovery from an unexpected physical node failure.
 
 The current architecture has a single PostgreSQL replica. Database replication, database high availability and automatic database failover are not implemented. These remain limitations of the current deployment.

@@ -42,3 +42,13 @@ GKE Managed Service for Prometheus collects metrics from the gateway and agent s
 - Agent autoscaling is configured with a minimum of one and maximum of three replicas, targeting 70% CPU utilisation.
 - Node-level autoscaling and database replication are not implemented.
 - Grafana and additional load-testing tools used in local testing are separate from the GKE Managed Prometheus deployment.
+
+### Shared State, Consistency and CAP Theorem Trade-off
+
+PostgreSQL was selected as the central source of truth for persisted story data. The agents coordinate through the gateway and coordinator, while shared database access allows application components to retrieve persisted story state.
+
+Story version tracking and conflict detection are used to protect updates from conflicting writes. Concurrent update tests demonstrated that conflicting updates are rejected and recorded rather than automatically retried.
+
+The design prioritises consistency for database-backed updates when PostgreSQL is available. If database connectivity is lost, operations that depend on the database may become unavailable rather than proceeding with potentially inconsistent persisted state. This represents a consistency-oriented design choice in the context of network partitions; it should not be interpreted as proof of a formal CP guarantee for the entire application.
+
+The current deployment uses a single PostgreSQL replica and does not implement database replication, automatic failover or database high availability. Kubernetes replicas of the application agents do not provide database replication. These limitations affect database availability and fault tolerance.

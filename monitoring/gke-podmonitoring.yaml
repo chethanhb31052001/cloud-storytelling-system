@@ -1,0 +1,37 @@
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  name: storytelling-gateway
+  namespace: cloud-storytelling
+spec:
+  selector:
+    matchLabels:
+      app: storytelling-app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scheme: http
+  filterRunning: true
+---
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  name: storytelling-agents
+  namespace: cloud-storytelling
+spec:
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - plot-agent
+          - character-agent
+          - dialogue-agent
+          - editor-agent
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scheme: http
+  filterRunning: true

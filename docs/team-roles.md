@@ -1,44 +1,36 @@
 # Team Roles and Responsibilities
 
-## Member 1 - Cloud Infrastructure
-Name: To be confirmed
+## Chethan H Bharatesh - Cloud Infrastructure and Deployment
+- Docker containerisation
+- GCP VPC and networking configuration
+- GKE cluster setup and configuration
+- Kubernetes application deployment
+- Infrastructure integration and validation
 
-Responsibilities:
-- Private cloud infrastructure
-- Virtual machines and networking
-- K3s cluster configuration
-- Application deployment
-
-## Member 2 - Database and Shared State
-Name: To be confirmed
-
-Responsibilities:
-- PostgreSQL database
+## Hemangini - Database and Shared State
+- PostgreSQL database implementation
 - Shared story storage
 - Story version management
-- Conflict detection and handling
+- Database operations and conflict handling
 
-## Member 3 - Agents and Coordination
-Name: To be confirmed
-
-Responsibilities:
+## Shashank - Application and Multi-Agent Development
+- FastAPI application development
 - Plot Agent
 - Character Agent
 - Dialogue Agent
 - Editor Agent
 - Coordinator implementation
+- Agent workflow integration
 
-## Member 4 - Gateway, Monitoring and Testing
-Name: To be confirmed
-
-Responsibilities:
-- FastAPI Gateway
-- Prometheus and Grafana
-- Performance testing
-- Application demonstration
+## Keerthana S - Monitoring and Evaluation
+- Local k3d Prometheus and Grafana monitoring setup
+- Application performance evaluation in the local k3d environment
+- k6 load testing
+- Monitoring and testing evidence
 
 ## Shared Responsibilities
-- Architecture review
-- Integration testing
-- Fault-tolerance testing
-- Group demonstration
+- Architecture discussions and design decisions
+- Application integration
+- Functional testing
+- Fault-tolerance evaluation
+- Final demonstration and presentation
